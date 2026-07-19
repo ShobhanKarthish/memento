@@ -2,9 +2,9 @@
 
 > A tiny bytecode VM with reversible execution.
 
-Memento is a small stack-based virtual machine written in Rust. It starts by
-running a few simple maths instructions and will eventually be able to go back
-through the instructions it has run.
+Memento is a small stack-based virtual machine written in Rust. It reads a
+simple text program, runs its maths instructions, and can go back through the
+instructions it has run.
 
 ## Current milestone
 
@@ -31,10 +31,21 @@ SUBTRACT
 HALT
 ```
 
+## Write a program
+
+Memento reads one instruction per line. Lines can have comments after `#`.
+
+```text
+push 2
+push 3
+add
+halt
+```
+
 ## Run it
 
 ```bash
-cargo run
+cargo run -- examples/math.mem
 # result: 5
 ```
 
@@ -49,7 +60,8 @@ cargo test
 - [x] Stack VM and arithmetic bytecode
 - [x] Instruction snapshots
 - [x] Step backward / replay execution
-- [ ] Text assembler and trace viewer
+- [x] Text assembler
+- [ ] Trace viewer
 
 ## Why Memento?
 

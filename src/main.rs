@@ -1,4 +1,7 @@
-#[derive(Clone, Copy)]
+use std::env;
+use std::fs;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Instruction {
     Push(i32),
     Add,
@@ -93,28 +96,123 @@ impl Vm {
     }
 }
 
+fn assemble(source_code: &str) -> Result<Vec<Instruction>, String> {
+    let mut program = Vec::new();
+
+    for (line_number, line) in source_code.lines().enumerate() {
+        let line_number = line_number + 1;
+        let line = line.split('#').next().unwrap().trim();
+
+        if line.is_empty() {
+            continue;
+        }
+
+        let parts: Vec<&str> = line.split_whitespace().collect();
+
+        match parts[0] {
+            "push" => {
+                if parts.len() != 2 {
+                    return Err(format!("Line {line_number}: push needs one number"));
+                }
+
+                let number = match parts[1].parse::<i32>() {
+                    Ok(number) => number,
+                    Err(_) => {
+                        return Err(format!(
+                            "Line {line_number}: '{}' is not a number",
+                            parts[1]
+                        ));
+                    }
+                };
+
+                program.push(Instruction::Push(number));
+            }
+            "add" => program.push(Instruction::Add),
+            "subtract" => program.push(Instruction::Subtract),
+            "multiply" => program.push(Instruction::Multiply),
+            "halt" => program.push(Instruction::Halt),
+            _ => return Err(format!("Line {line_number}: I do not know '{}'.", parts[0])),
+        }
+    }
+
+    if program.is_empty() {
+        return Err("The program is empty".to_string());
+    }
+
+    Ok(program)
+}
+
 fn main() {
-    let program = vec![
-        Instruction::Push(2),
-        Instruction::Push(3),
-        Instruction::Add,
-        Instruction::Push(4),
-        Instruction::Multiply,
-        Instruction::Push(15),
-        Instruction::Subtract,
-        Instruction::Halt,
-    ];
+    let arguments: Vec<String> = env::args().collect();
+
+    if arguments.len() != 2 {
+        println!("Usage: cargo run -- <program file>");
+        return;
+    }
+
+    let source_code = match fs::read_to_string(&arguments[1]) {
+        Ok(source_code) => source_code,
+        Err(error) => {
+            println!("Could not read '{}': {error}", arguments[1]);
+            return;
+        }
+    };
+
+    let program = match assemble(&source_code) {
+        Ok(program) => program,
+        Err(error) => {
+            println!("Could not assemble the program: {error}");
+            return;
+        }
+    };
 
     let mut vm = Vm::new(program);
-
-    vm.step();
-    vm.step();
-    vm.step();
-    println!("after ADD: {:?}", vm.stack);
-
-    vm.step_back();
-    println!("after step_back: {:?}", vm.stack);
-
     vm.run();
-    println!("result: {}", vm.stack[0]);
+
+    if vm.stack.is_empty() {
+        println!("The program did not leave a result on the stack");
+    } else {
+        println!("result: {}", vm.stack[0]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Instruction, Vm, assemble};
+
+    #[test]
+    fn assembles_a_small_program() {
+        let program = assemble("push 2\npush 3\nadd\nhalt").unwrap();
+
+        assert_eq!(
+            program,
+            vec![
+                Instruction::Push(2),
+                Instruction::Push(3),
+                Instruction::Add,
+                Instruction::Halt,
+            ]
+        );
+    }
+
+    #[test]
+    fn tells_you_which_line_has_a_problem() {
+        let error = assemble("push 2\nplus\nhalt").unwrap_err();
+
+        assert_eq!(error, "Line 2: I do not know 'plus'.");
+    }
+
+    #[test]
+    fn goes_back_to_the_stack_before_add() {
+        let program = assemble("push 2\npush 3\nadd\nhalt").unwrap();
+        let mut vm = Vm::new(program);
+
+        vm.step();
+        vm.step();
+        vm.step();
+        vm.step_back();
+
+        assert_eq!(vm.stack, vec![2, 3]);
+        assert_eq!(vm.instruction_pointer, 2);
+    }
 }
