@@ -1,5 +1,6 @@
 use std::env;
 use std::fs;
+use std::io::{self, Write};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Instruction {
@@ -142,11 +143,99 @@ fn assemble(source_code: &str) -> Result<Vec<Instruction>, String> {
     Ok(program)
 }
 
+fn instruction_text(instruction: Instruction) -> String {
+    match instruction {
+        Instruction::Push(number) => format!("push {number}"),
+        Instruction::Add => "add".to_string(),
+        Instruction::Subtract => "subtract".to_string(),
+        Instruction::Multiply => "multiply".to_string(),
+        Instruction::Halt => "halt".to_string(),
+    }
+}
+
+fn print_result(vm: &Vm) {
+    if vm.stack.is_empty() {
+        println!("The program did not leave a result on the stack");
+    } else {
+        println!("result: {}", vm.stack[0]);
+    }
+}
+
+fn run_with_trace(vm: &mut Vm) {
+    println!("Memento trace\n");
+
+    while vm.instruction_pointer < vm.program.len() {
+        let instruction = vm.program[vm.instruction_pointer];
+
+        println!(
+            "step {}: {}",
+            vm.instruction_pointer,
+            instruction_text(instruction)
+        );
+        println!("  stack before: {:?}", vm.stack);
+
+        let keep_running = vm.step();
+        println!("  stack after:  {:?}\n", vm.stack);
+
+        if !keep_running {
+            break;
+        }
+    }
+
+    print_result(vm);
+}
+
+fn print_debug_state(vm: &Vm) {
+    println!("stack: {:?}", vm.stack);
+
+    if vm.instruction_pointer < vm.program.len() {
+        let instruction = vm.program[vm.instruction_pointer];
+        println!(
+            "next instruction ({}): {}",
+            vm.instruction_pointer,
+            instruction_text(instruction)
+        );
+    } else {
+        println!("next instruction: finished");
+    }
+}
+
+fn run_debugger(vm: &mut Vm) {
+    println!("Memento debugger");
+    println!("Type n for next, b for back, or q to quit.\n");
+    print_debug_state(vm);
+
+    loop {
+        print!("\n> ");
+        io::stdout().flush().unwrap();
+
+        let mut command = String::new();
+        io::stdin().read_line(&mut command).unwrap();
+
+        match command.trim() {
+            "n" => {
+                if vm.instruction_pointer >= vm.program.len() {
+                    println!("The program is already finished");
+                } else {
+                    vm.step();
+                    print_debug_state(vm);
+                }
+            }
+            "b" => {
+                vm.step_back();
+                print_debug_state(vm);
+            }
+            "q" => break,
+            _ => println!("Please type n, b, or q"),
+        }
+    }
+}
+
 fn main() {
     let arguments: Vec<String> = env::args().collect();
 
-    if arguments.len() != 2 {
-        println!("Usage: cargo run -- <program file>");
+    if arguments.len() < 2 || arguments.len() > 3 {
+        println!("Usage: cargo run -- <program file> [--trace | --debug]");
         return;
     }
 
@@ -167,12 +256,17 @@ fn main() {
     };
 
     let mut vm = Vm::new(program);
-    vm.run();
 
-    if vm.stack.is_empty() {
-        println!("The program did not leave a result on the stack");
+    if arguments.len() == 3 && arguments[2] == "--trace" {
+        run_with_trace(&mut vm);
+    } else if arguments.len() == 3 && arguments[2] == "--debug" {
+        run_debugger(&mut vm);
+    } else if arguments.len() == 2 {
+        vm.run();
+        print_result(&vm);
     } else {
-        println!("result: {}", vm.stack[0]);
+        println!("I do not know '{}'.", arguments[2]);
+        println!("Try --trace or --debug");
     }
 }
 
@@ -214,5 +308,11 @@ mod tests {
 
         assert_eq!(vm.stack, vec![2, 3]);
         assert_eq!(vm.instruction_pointer, 2);
+    }
+
+    #[test]
+    fn makes_instructions_easy_to_read() {
+        assert_eq!(super::instruction_text(Instruction::Push(12)), "push 12");
+        assert_eq!(super::instruction_text(Instruction::Multiply), "multiply");
     }
 }
