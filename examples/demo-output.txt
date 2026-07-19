@@ -1,0 +1,59 @@
+$ cargo run -- examples/math.mem --trace
+Memento trace
+
+step 0: push 2
+  stack before: []
+  stack after:  [2]
+
+step 1: push 3
+  stack before: [2]
+  stack after:  [2, 3]
+
+step 2: add
+  stack before: [2, 3]
+  stack after:  [5]
+
+step 3: push 4
+  stack before: [5]
+  stack after:  [5, 4]
+
+step 4: multiply
+  stack before: [5, 4]
+  stack after:  [20]
+
+step 5: push 15
+  stack before: [20]
+  stack after:  [20, 15]
+
+step 6: subtract
+  stack before: [20, 15]
+  stack after:  [5]
+
+step 7: halt
+  stack before: [5]
+  stack after:  [5]
+
+result: 5
+
+$ cargo run -- examples/math.mem --debug
+Memento debugger
+Type n for next, b for back, or q to quit.
+
+stack: []
+next instruction (0): push 2
+
+> n
+stack: [2]
+next instruction (1): push 3
+
+> n
+stack: [2, 3]
+next instruction (2): add
+
+> n
+stack: [5]
+next instruction (3): push 4
+
+> b
+stack: [2, 3]
+next instruction (2): add
