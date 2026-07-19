@@ -21,8 +21,8 @@ HALT
 The included example executes this program:
 
 ```text
-PUSH 3
 PUSH 2
+PUSH 3
 ADD
 PUSH 4
 MULTIPLY
@@ -47,8 +47,8 @@ cargo test
 ## Things to add later
 
 - [x] Stack VM and arithmetic bytecode
-- [ ] Instruction snapshots
-- [ ] Step backward / replay execution
+- [x] Instruction snapshots
+- [x] Step backward / replay execution
 - [ ] Text assembler and trace viewer
 
 ## Why Memento?
