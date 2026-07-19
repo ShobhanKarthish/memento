@@ -90,18 +90,3 @@ cargo test
 Before Memento runs an instruction, it saves a small snapshot containing the
 stack and instruction pointer. Pressing `b` restores the most recent snapshot.
 It is simple and not memory-efficient yet, but it makes the idea easy to see.
-
-## Project status
-
-- [x] Stack VM and arithmetic bytecode
-- [x] Text assembler with line-numbered errors
-- [x] Execution trace
-- [x] Interactive forward and backward stepping
-- [x] Example program and tests
-
-## Ideas for later
-
-- More value types, such as strings and booleans
-- Labels and jump instructions
-- A compact snapshot format
-- A small terminal UI
